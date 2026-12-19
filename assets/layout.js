@@ -2,7 +2,7 @@
 // In each page, put <script src="assets/layout.js?v=X.Y.Z"></script> in the <head>, then
 // <script>renderNav()</script> where the nav goes and <script>renderFooter()</script> where the footer goes.
 // The version string below is the site version shown in every page's footer.
-const SITE_VERSION = 'v1.2.4';
+const SITE_VERSION = 'v1.2.6-dev';
 
 const SITE_NAV = `
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
@@ -89,6 +89,10 @@ const SITE_NAV = `
 
                         <li class="nav-item ms-lg-3">
                             <a href="https://osp.osmsinc.com/HowardMD/BVModules/ProductTemplates/Bvc2013/Product.aspx?productid=DA010-VAR125" target="_blank" rel="noopener" class="btn btn-norse w-100">DONATE</a>
+                        </li>
+
+                        <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+                            <a href="https://osp.osmsinc.com/HowardMD/BVModules/ProductTemplates/Bvc2013/Product.aspx?productid=DA010-734" target="_blank" rel="noopener" class="btn btn-norse w-100">DUES</a>
                         </li>
 
                     </ul>

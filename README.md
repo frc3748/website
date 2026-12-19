@@ -49,7 +49,7 @@ A static multi-page site covering team info, FRC game recaps, competition result
 
 | File | Purpose |
 |---|---|
-| `assets/layout.js` | Site nav and footer, injected on every page via `renderNav()` / `renderFooter()`; also holds the site version |
+| `assets/layout.js` | Site nav (including the DONATE and DUES buttons, which open the team's online payment pages in a new tab) and footer, injected on every page via `renderNav()` / `renderFooter()`; also holds the site version |
 | `assets/gallery.js` | Gallery loader; each gallery page sets `data-folder` (Google Drive folder ID) and `data-alt` on its script tag |
 | `assets/styles.css` | All site styles; section 9 has utility classes (`text-gold`, `panel-dark`, `label-caps`, etc.) to use instead of inline `style=""` attributes |
 | `sitemap.xml` / `robots.txt` | Search engine sitemap and crawl rules; add new public pages to `sitemap.xml` |
@@ -85,6 +85,6 @@ npx serve .
 
 ## Versioning
 
-All pages carry a shared version string in the footer (currently `v1.2.4`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
+All pages carry a shared version string in the footer (currently `v1.2.6-dev`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
 
 The production host caches CSS/JS for 4 hours, so every page links the shared assets with a cache-busting number (`assets/styles.css?v=1.2.0`, `assets/layout.js?v=1.2.0`, `assets/gallery.js?v=1.2.0`). Update that number on all pages whenever the release number changes, and purge the Cloudflare cache after deploying.
