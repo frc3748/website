@@ -1,19 +1,19 @@
 # Ragnarok Robotics Website Technical Guide
 
-Source review dated November 11, 2026. This guide describes the six checkouts in `~/projects/robotics-website`, the browser-to-function contracts, and the Google Cloud settings a maintainer needs to verify before deploying. The repository revisions below identify the source reviewed. Deployed revisions, IAM bindings, service accounts, and scaling settings require a console or CLI check by a maintainer with project access.
+Source review dated November 11, 2026. Website hosting, URLs, release steps, and repository access were updated on December 19, 2026 for the move from GitHub Pages to Cloudflare (website `v1.3.2`). The function sections still reflect the November 11 review. This guide describes the six checkouts in `~/projects/robotics-website`, the browser-to-function contracts, and the Google Cloud settings a maintainer needs to verify before deploying. The repository revisions below identify the source reviewed. Deployed revisions, IAM bindings, service accounts, and scaling settings require a console or CLI check by a maintainer with project access.
 
 ## 1. System overview
 
-The [public site](https://ragnarokrobotics.org/) is a static, multipage site for FRC Team 3748. The browser loads HTML, CSS, JavaScript, and assets from the site host. JavaScript calls five independent HTTP functions for operations that need credentials or server-side processing. The functions return JSON or plain text to the browser and use Google Drive, FIRST, reCAPTCHA Enterprise, Secret Manager, or Mailgun as appropriate.
+The [public site](https://ragnarokrobotics.org/) is a static, multipage site for FRC Team 3748. The browser loads HTML, CSS, JavaScript, and assets from the Cloudflare-hosted site. JavaScript calls five independent HTTP functions for operations that need credentials or server-side processing. The functions return JSON or plain text to the browser and use Google Drive, FIRST, reCAPTCHA Enterprise, Secret Manager, or Mailgun as appropriate.
 
 ```mermaid
 flowchart LR
     Visitor["Visitor's browser"]
     Site["Static website<br/>ragnarokrobotics.org"]
-    Edge["Cloudflare"]
-    Pages["GitHub Pages<br/>frc3748/website"]
-    Site --- Edge
-    Edge --- Pages
+    Worker["Cloudflare Worker<br/>ragnarok-website<br/>(static assets)"]
+    Repo["GitHub<br/>frc3748/website"]
+    Site --- Worker
+    Repo -->|"deploy on merge to master"| Worker
     Visitor -->|"HTML, JS, CSS, assets"| Site
     Visitor -->|"District standings"| First["mth-first-proxy"]
     Visitor -->|"Gallery pages"| Image["mth-image-provider"]
@@ -33,11 +33,11 @@ flowchart LR
     Order --> Secrets
 ```
 
-The hosting path in the diagram is supported by the checked-in `CNAME`, the public GitHub Pages endpoint redirecting to the custom domain, and Cloudflare headers on the custom domain. Confirm the selected Pages publishing branch or workflow in GitHub Settings → Pages. The functions are a separate deployment surface. Publishing the website and deploying a function are separate release actions.
+**Hosting.** A Cloudflare Worker named `ragnarok-website` serves the site using Workers static assets, with no Worker script. `wrangler.jsonc` publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, this guide, `.github`, and dotfiles) out of the published site. The custom domain `ragnarokrobotics.org` is attached to the Worker in the team's Cloudflare account. Cloudflare Workers Builds is connected to `frc3748/website` and runs `npx wrangler deploy` on every push to `master`. GitHub Pages is disabled and the repository has no `CNAME`. Until December 19, 2026 the site was served by GitHub Pages behind Cloudflare. The functions are a separate deployment surface. Publishing the website and deploying a function are separate release actions.
 
 | Checkout | Responsibility | Reviewed revision |
 | --- | --- | --- |
-| [website](https://github.com/frc3748/website) | Static site, browser requests, forms, navigation, galleries, and published results | `194786a`, site `v1.2.4` |
+| [website](https://github.com/frc3748/website) | Static site, browser requests, forms, navigation, galleries, and published results | `cfdb800`, site `v1.3.1` (this update ships as `v1.3.2`) |
 | [mth-authorization](https://github.com/frc3748/mth-authorization) | Shared-password checks and email alerts for a trip page section | `7a1e1f1` |
 | [mth-first-proxy](https://github.com/frc3748/mth-first-proxy) | Fetch, normalize, and cache FIRST event and district data | `7c99bea` |
 | [mth-image-provider](https://github.com/frc3748/mth-image-provider) | List gallery thumbnail URLs from Google Drive and paginate them for the browser | `7c90985` |
@@ -65,20 +65,22 @@ The `website` checkout contains 34 HTML pages and a shared `assets/` directory. 
 | `2026-dcmp-trip.html` | Trip logistics and the lodging-section password UI |
 | `contact-us.html`, `order-tshirt.html` | Contact and shirt order forms, including reCAPTCHA configuration |
 | `sponsors.html`, `Sponsorship-opportunities.html` | Sponsor content and sponsorship information. Preserve filename case on links. |
-| `CNAME`, `sitemap.xml`, `robots.txt`, `404.html` | Custom domain, search discovery, and not-found handling |
+| `wrangler.jsonc`, `.assetsignore` | Cloudflare Worker name and asset settings, and the files kept out of the published site. The Worker name must match the Worker in Cloudflare. |
+| `sitemap.xml`, `robots.txt`, `404.html` | Search discovery and not-found handling. Sitemap entries use clean URLs. |
+| `.github/CODEOWNERS` | Makes the repository owner the required reviewer for every file |
 
-The inline `renderNav()` and `renderFooter()` calls replace their own script elements with shared markup. Load `assets/layout.js` before those calls. Navigation determines the active item from the URL filename. When adding a public page, check its navigation links, canonical and social metadata, and sitemap entry. The trip page has a `noindex` tag, which controls indexing rather than access.
+The inline `renderNav()` and `renderFooter()` calls replace their own script elements with shared markup. Load `assets/layout.js` before those calls. Pages are linked by clean URLs (`/about`, not `/about.html`) and the home page is `/`. Cloudflare redirects `/about.html` to `/about` with a 307, so old links still work. Navigation determines the active item from the last segment of the URL path, and `/about`, `/about/`, and `/about.html` all match. When adding a public page, check its navigation links, canonical and social metadata, and sitemap entry, and use the clean URL in each. The shared assets are linked without a version query string. The trip page has a `noindex` tag, which controls indexing rather than access.
 
 ### Run locally on macOS or Windows
 
-Use an editor, Git, a current browser with developer tools, and any local static HTTP server. With Python 3 installed:
+Use an editor, Git, a current browser with developer tools, and a local static HTTP server that serves clean URLs. With Node.js installed:
 
 ```sh
 cd /path/to/robotics-website/website
-python3 -m http.server 8000 --bind 127.0.0.1
+npx serve .
 ```
 
-On Windows, `py -3 -m http.server 8000 --bind 127.0.0.1` works from the checkout root when the Python launcher is installed. Open `http://localhost:8000/`. Using HTTP on localhost lets you test the browser's request and secure-context behavior more realistically than opening a file directly. Production serves the site over HTTPS. The trip page relies on `crypto.subtle` for hashing.
+Open the address it prints, normally `http://localhost:3000/`. `serve` maps `/about` to `about.html` the way Cloudflare does. Python's `http.server` does not, so navigation links return 404 there, and opening an `.html` file straight from disk also breaks the root-relative links. Using HTTP on localhost lets you test the browser's request and secure-context behavior more realistically than opening a file directly. Production serves the site over HTTPS. The trip page relies on `crypto.subtle` for hashing.
 
 The frontend URLs in the checked-in JavaScript point at production functions. A local page preview can still invoke those services. For development form submissions, use a staging page or edit the endpoint and reCAPTCHA configuration in a disposable checkout to point at a test function and test email recipients. Localhost must be allowed by the applicable reCAPTCHA key when testing a real browser token.
 
@@ -167,7 +169,7 @@ The order form is email-based. The code contains no order database, inventory, p
 
 | Component | Requirements in the reviewed source |
 | --- | --- |
-| Static site | Git, editor, modern browser, and optional local static HTTP server. HTML/CSS/JavaScript require no npm build. |
+| Static site | Git, editor, modern browser, and Node.js to run `npx serve .` locally. HTML/CSS/JavaScript require no build step. Wrangler is not needed locally because Cloudflare Workers Builds deploys from GitHub. |
 | Function development | A .NET SDK that can target `net8.0`, plus compatible .NET and ASP.NET Core 8 runtimes to execute the current projects locally. A Windows Visual Studio or macOS editor setup can use the same `dotnet` CLI. |
 | Function packages | Google.Cloud.Functions.Hosting 3.0.1 in all five projects. Authorization, FIRST, and image provider also explicitly reference Google.Cloud.Functions.Framework 3.0.1. |
 | Google API libraries | Google.Cloud.SecretManager.V1 2.7.0 for authorization, FIRST, and both forms. Google.Cloud.RecaptchaEnterprise.V1 2.20.0 for both forms. Image provider uses Google.Apis and Google.Apis.Auth 1.73.0 and Google.Apis.Drive.v3 1.73.0.3996. |
@@ -195,7 +197,19 @@ The inquiry deployment script does not set `GCP_PROJECT` explicitly, even though
 - **Developer identity.** GitHub access to all six repos and Google Cloud access to inspect the functions and logs in both projects. Use the team-approved deployment identity when publishing.
 - **Build and deployment identities.** Source deployments use the Cloud Functions v2 API, Cloud Build, buildpacks, Artifact Registry, and Cloud Run. Review the project APIs and the permissions of the deployer and the build service account. Use the existing runtime account and service configuration when replacing a revision.
 - **Function identity.** Cloud Run provides ADC for its attached service account. Give each identity only the Secret Manager, assessment, or Drive access needed by its handler. Local ADC is separate from the CLI's selected login and project. [Google ADC documentation](https://docs.cloud.google.com/docs/authentication/application-default-credentials)
-- **Site and vendor access.** Confirm team access to GitHub Pages, Cloudflare DNS/cache settings, FIRST API credentials, Drive photo folders, the two reCAPTCHA configurations, and Mailgun sending domains and event logs.
+- **Site and vendor access.** Confirm team access to the GitHub organization `frc3748`, the Cloudflare account that holds the Worker, the Workers Builds connection, and the DNS zone, FIRST API credentials, Drive photo folders, the two reCAPTCHA configurations, and Mailgun sending domains and event logs.
+
+### Repository access and review
+
+Access to the website and its five function repositories follows three groups. The organization's base permission is Read, and only owners can create repositories.
+
+| Group | Website repositories (`website`, the five `mth-*` repos, and the archived `website-v1` and `ragnarok-website`) | All other repositories |
+| --- | --- | --- |
+| Mentors | Maintain, through the `all_repo_maintain` organization role on the Mentors team | Maintain |
+| Students | Read | Write, through the Students team |
+| Website Team | Write | Write, as members of Students |
+
+Owners have Admin on everything. Avoid direct per-person repository roles, which override the team settings, and manage access through the teams. A ruleset named `Protect master` on `website` requires a pull request with one approval and code-owner review, and it blocks force-pushes and deletion of `master`. `.github/CODEOWNERS` names the repository owner, so every change needs that approval. Owners can bypass the ruleset, which is how an owner merges their own pull request. GitHub's free plan enforces rulesets only on public repositories, so keep `website` public or upgrade the plan before making it private. Because `master` deploys automatically, merging is the same as releasing.
 
 A production inventory should record function URLs, deployed revisions, region, runtime, service-account identities, memory, timeout, concurrency, instance limits, and ingress/invoker settings. These values are established by cloud configuration rather than by the C# files. The code uses in-memory caches, so parallel instances can serve different cache ages. FIRST prewarming and authorization alerts are background tasks. Their completion is sensitive to instance lifetime and CPU allocation. [Cloud Run function deployment](https://docs.cloud.google.com/run/docs/deploy-functions)
 
@@ -214,7 +228,7 @@ On the reviewed Mac, the installed CLI reported .NET SDK 10.0.402 and .NET/ASP.N
 
 | Change | Check |
 | --- | --- |
-| Static content or nav | Load pages from localhost. Verify desktop/mobile navigation, active link, footer version, local assets, console, and responsive layout. |
+| Static content or nav | Load pages from `npx serve .` on localhost. Verify desktop/mobile navigation, clean-URL links, active link, footer version, local assets, console, and responsive layout. |
 | Gallery | Check page one, last page, empty folder, missing/invalid folder, Previous/Next controls, and modal. Check browser access to returned image URLs. |
 | FIRST proxy | Check district and event JSON with known data in staging. Confirm team row, ordering, empty/missing cases, response errors, and freshness. Check both frontend and backend when changing JSON fields. |
 | Authorization | Use a staging service key. Check malformed input, denied password, valid password, page reload in the same session, and alert logs. Verify separately whether the content requires server-side protection. |
@@ -227,12 +241,15 @@ The source review found no tracked test projects, CI workflows, infrastructure d
 
 ### Publish the website
 
-1. Use the website's `CLAUDE.md` for its branch and version conventions. It describes a versioned development branch, version changes only when requested or when setting up that branch, and an explicit merge into `master`.
-2. For a release version update, edit `SITE_VERSION` in `assets/layout.js`, the version note in `README.md`, and all shared `styles.css`, `layout.js`, and `gallery.js` query-string versions in the HTML. At the reviewed commit, the site version is `v1.2.4` and all 76 matching shared asset references use `?v=1.2.4`.
-3. Confirm GitHub Settings → Pages publishing source and custom domain, then use the team's release procedure. Keep `CNAME` at the publishing root. The repo notes describe purging the Cloudflare cache after release and a four-hour CSS/JS cache window. Check the current Cloudflare rule before assuming that duration.
-4. Confirm the footer and asset URLs on the public site after publishing. If a page shows stale navigation or styling, compare the returned HTML asset versions and Cloudflare cache behavior before rebuilding a function.
+1. Use the website's `CLAUDE.md` for its branch and version conventions. It describes a versioned development branch, version changes only when requested or when setting up that branch, and an explicit merge into `master`. Every change goes through a pull request that the repository owner must approve. The day-to-day process (branch names, versions, commit messages, pull requests, review, merging, and rollback) is written up in `CONTRIBUTING.md`.
+2. For a release version update, edit `SITE_VERSION` in `assets/layout.js` and the version note in `README.md`. Shared assets are linked without `?v=` numbers because the Worker revalidates files on every request, so no per-page edits are needed.
+3. Merge the pull request into `master` with a merge commit. Cloudflare Workers Builds starts a build automatically (build command empty, deploy command `npx wrangler deploy`) and publishes the files in about a minute. Follow the build in the Cloudflare dashboard under Workers & Pages → `ragnarok-website`. A failed build leaves the previous version live. The `name` in `wrangler.jsonc` must stay `ragnarok-website`, or the build fails.
+4. Confirm the footer version and a changed page on `https://ragnarokrobotics.org/`. Check that `/CLAUDE.md` and `/README.md` return 404, and that `/about.html` redirects to `/about`. No manual cache purge is needed.
+5. To roll back, revert the merge commit through a pull request, or restore an earlier Worker version from the Cloudflare dashboard. Reverting through Git keeps the repository and the live site in agreement.
 
-Public checks for this guide found that `frc3748.github.io/website/` returns a GitHub redirect to the configured domain. A HEAD request to the custom domain returned a Cloudflare 403 in the inspection environment, so the production cache headers and current published revision could not be verified. An older `mth-web-site-processing.uc.r.appspot.com` website URL returned 404 and the older `www.mthragnarok.com` hostname did not resolve in the check. The checked-in canonical domain is `ragnarokrobotics.org`. [GitHub Pages custom-domain documentation](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages)
+**Cloudflare and DNS.** The root domain is attached to the Worker as a custom domain, and Cloudflare manages its DNS record. Do not add other `A`, `AAAA`, or `CNAME` records for the root, which conflict with the Worker. The Mailgun records (`MX`, `SPF`, `DMARC`, DKIM, `mail`, `email`) in the same zone must stay as they are, because the contact form and order emails depend on them. The Worker also answers on a `*.workers.dev` address that can be used to test a deploy.
+
+**Caching.** The Worker sends `cache-control: public, max-age=0, must-revalidate` with an ETag for every file, so browsers check for changes on each visit. Cloudflare adds its own analytics script to pages. A command-line client such as `curl` can receive a Cloudflare 403 on HTML pages because of bot protection. A real browser is the reliable check. The older `mth-web-site-processing.uc.r.appspot.com` URL returned 404 and `www.mthragnarok.com` did not resolve when last checked. The canonical domain is `ragnarokrobotics.org`. [Cloudflare Workers static assets](https://developers.cloudflare.com/workers/static-assets/)
 
 ### Deploy a function from source
 
@@ -257,7 +274,9 @@ After a staging deploy, confirm response shape and CORS using the browser. Produ
 | Symptom | Start here |
 | --- | --- |
 | Nav or footer missing | Check `assets/layout.js` loads before the inline render calls. Inspect the browser console and asset URLs. |
-| New page or styles look stale | Check the published GitHub revision, `?v=` references, browser cache, and Cloudflare cache rules. |
+| New page or styles look stale | Check that the Workers Builds run for the latest `master` commit succeeded, then hard-refresh. Files revalidate on every request, so a stale page usually means a failed build or a Cloudflare cache rule on the zone. |
+| Merged change is not live | Open the build log in Workers & Pages → `ragnarok-website`. A common cause is a `wrangler.jsonc` name that does not match the Worker. |
+| A link redirects instead of loading | Cloudflare redirects `.html` URLs to clean URLs. Change the link to the clean URL (`/about`). |
 | Browser reports CORS or a function 403 | Inspect the Network tab for status and response headers. Verify function URL/project, invoker/ingress settings, and preflight response. An inquiry handler HTTP 403 also means the reCAPTCHA threshold was not met. |
 | FIRST returns 502 | Check project metadata/ADC, `first-api-token` access and format, FIRST upstream status, event or district code, and the hardcoded season. |
 | District ranks refresh without changing | Check the per-instance completed-event cache. `FCH` is marked static. |
@@ -272,7 +291,7 @@ Use Cloud Logging with the function's actual project and service name. Retain th
 ## 7. Handoff items for the next maintainer
 
 1. **Verify the shirt-order endpoint.** Its configured browser URL returned HTTP 404 during the public preflight check. Confirm the Cloud Run function and URL in the console before testing order delivery.
-2. **Confirm the deployed configuration.** Record the Pages publishing source, Cloudflare rule, deployed source revisions, IAM and runtime identities, and the two projects' enabled APIs and environment settings. Those are the parts of the system that cannot be reconstructed from the checkouts alone.
+2. **Confirm the deployed configuration.** Record the Cloudflare Worker and Workers Builds settings, the DNS records for the zone (including the Mailgun ones), the GitHub organization teams and the `Protect master` ruleset, deployed source revisions, IAM and runtime identities, and the two projects' enabled APIs and environment settings. Those are the parts of the system that cannot be reconstructed from the checkouts alone.
 3. **Plan the .NET runtime migration.** The five projects share a deprecated runtime target. Test one function on .NET 10 in staging, then qualify the other handlers and confirm the NuGet and deployment changes together.
 4. **Settle form and trip privacy requirements.** Confirm whether apparel orders below the reCAPTCHA threshold should still send email. The source currently does. Review action/hostname checks, HTML encoding of submitted text, and what gets logged or returned to the browser. If trip information requires confidentiality, move it out of static HTML into a protected response.
 5. **Document gallery access and cache ownership.** Maintain a list of public gallery folders and share the minimum needed with the Drive runtime identity. The handler accepts a folder parameter and its reach is bounded by that identity's access. Move cache invalidation credentials out of source and manage rotation with the team. Avoid publishing refresh token values in docs or URLs shared outside the team.
@@ -280,7 +299,7 @@ Use Cloud Logging with the function's actual project and service name. Retain th
 
 ### Source and reference map
 
-The handlers and browser scripts listed above are the primary references for behavior. Use `website/README.md` for the page catalog, `website/CLAUDE.md` for release conventions, each function's `.csproj` for dependency versions, each function's `README.md` for its deployment example, and `mth-inquiry-email-processor/deploy.ps1` for the checked-in contact deployment command. Read the handler when README descriptions conflict with behavior.
+The handlers and browser scripts listed above are the primary references for behavior. Use `website/README.md` for the page catalog and hosting notes, `website/CLAUDE.md` for release conventions, `website/wrangler.jsonc` and `website/.assetsignore` for what Cloudflare publishes, each function's `.csproj` for dependency versions, each function's `README.md` for its deployment example, and `mth-inquiry-email-processor/deploy.ps1` for the checked-in contact deployment command. Read the handler when README descriptions conflict with behavior.
 
 - [Google Cloud CLI installation](https://docs.cloud.google.com/sdk/docs/install)
 - [Google Cloud Functions Framework for .NET](https://github.com/GoogleCloudPlatform/functions-framework-dotnet)
@@ -290,4 +309,5 @@ The handlers and browser scripts listed above are the primary references for beh
 - [Google Drive API files.list](https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list)
 - [Google reCAPTCHA website assessments](https://docs.cloud.google.com/recaptcha/docs/interpret-assessment-website)
 - [FIRST FRC API documentation](https://frc-api-docs.firstinspires.org/)
-- [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages)
+- [Cloudflare Workers static assets](https://developers.cloudflare.com/workers/static-assets/)
+- [Workers static assets HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)
