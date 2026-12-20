@@ -77,11 +77,13 @@ Protected pages use SHA-256 client-side hashing (`crypto.subtle`) and call `mth-
 
 ## Local Development
 
-No build step required — open any `.html` file directly in a browser, or serve with any static file server:
+No build step required. Serve the folder with any static file server (`npx serve .` serves clean URLs the same way Cloudflare does):
 
 ```bash
 npx serve .
 ```
+
+Pages are linked by clean URLs (`/about`, not `/about.html`), and the nav and footer use root-relative links, so opening an `.html` file straight from disk (`file://`) will not follow links correctly. The page files keep their `.html` names; Cloudflare redirects `/about.html` to `/about`.
 
 ## Hosting
 
