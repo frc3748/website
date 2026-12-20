@@ -93,8 +93,8 @@ The site is hosted on Cloudflare Workers static assets (Worker `ragnarok-website
 
 All pages carry a shared version string in the footer (currently `v1.3.2-dev`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
 
-The production host caches CSS/JS for 4 hours, so every page links the shared assets with a cache-busting number (`assets/styles.css?v=1.2.0`, `assets/layout.js?v=1.2.0`, `assets/gallery.js?v=1.2.0`). Update that number on all pages whenever the release number changes, and purge the Cloudflare cache after deploying.
+Pages link the shared assets without a version query string (`assets/styles.css`, `assets/layout.js`, `assets/gallery.js`). The Cloudflare Worker serves every file with `cache-control: public, max-age=0, must-revalidate` and an ETag, so browsers re-check on each visit and pick up a deploy straight away. No cache-busting number or manual cache purge is needed.
 
 ## Contributing
 
-Changes go through a pull request into `master`. `.github/CODEOWNERS` makes `@rtrainer` the required reviewer for every file, so each pull request needs that approval before it can be merged.
+Changes go through a pull request into `master`. `.github/CODEOWNERS` makes `@rtrainer` the required reviewer for every file, so each pull request needs that approval before it can be merged. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development and publishing process: branch naming, versions, commits, pull requests, review, merging, and rollback.
