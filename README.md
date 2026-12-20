@@ -87,11 +87,11 @@ Pages are linked by clean URLs (`/about`, not `/about.html`), and the nav and fo
 
 ## Hosting
 
-The site is being moved from GitHub Pages to Cloudflare Workers static assets. `wrangler.jsonc` (Worker name `ragnarok-website`, which must match the Worker in the team's Cloudflare account) publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, the Technical Guide, `.github`, dotfiles) out of the published site. Until the domain is switched, `ragnarokrobotics.org` is still served by GitHub Pages.
+The site is hosted on Cloudflare Workers static assets (Worker `ragnarok-website`, in the team's Cloudflare account), serving `ragnarokrobotics.org`. Cloudflare Workers Builds deploys every merge to `master`. `wrangler.jsonc` publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, the Technical Guide, `.github`, dotfiles) out of the published site. The Worker name in `wrangler.jsonc` must match the Worker in Cloudflare. GitHub Pages is no longer used, so there is no `CNAME` file.
 
 ## Versioning
 
-All pages carry a shared version string in the footer (currently `v1.3.0`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
+All pages carry a shared version string in the footer (currently `v1.3.1`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
 
 The production host caches CSS/JS for 4 hours, so every page links the shared assets with a cache-busting number (`assets/styles.css?v=1.2.0`, `assets/layout.js?v=1.2.0`, `assets/gallery.js?v=1.2.0`). Update that number on all pages whenever the release number changes, and purge the Cloudflare cache after deploying.
 
