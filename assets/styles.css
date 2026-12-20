@@ -63,6 +63,13 @@ body {
     color: #212121;
 }
 
+/* Images carry width/height attributes so the browser can reserve space before they load.
+   This keeps their height proportional when CSS narrows them; class rules that set a
+   height (carousel, member cards, navbar logo) still win. */
+img {
+    height: auto;
+}
+
 /* =========================================
    2. TYPOGRAPHY
    ========================================= */

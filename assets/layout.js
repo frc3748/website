@@ -2,13 +2,13 @@
 // In each page, put <script src="assets/layout.js"></script> in the <head>, then
 // <script>renderNav()</script> where the nav goes and <script>renderFooter()</script> where the footer goes.
 // The version string below is the site version shown in every page's footer.
-const SITE_VERSION = 'v1.3.2';
+const SITE_VERSION = 'v1.3.3-dev';
 
 const SITE_NAV = `
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
             <div class="container d-flex justify-content-center align-items-center">
                 <a class="navbar-brand d-flex align-items-center me-4" href="/">
-                    <img src="assets/logo.png" alt="Ragnarok Robotics Logo" onerror="this.style.display='none'">
+                    <img src="assets/logo.png" width="200" height="196" alt="Ragnarok Robotics Logo" onerror="this.style.display='none'">
                     <span class="viking-font ms-2">Team 3748</span>
                 </a>
 
@@ -107,7 +107,7 @@ const SITE_FOOTER = `
                     <div class="col-md-6 mb-4 mb-md-0">
                         <div class="d-flex align-items-center">
                             <div class="me-3">
-                                <img src="assets/school-logo.png" alt="Mt. Hebron High School Logo" class="footer-logo" onerror="this.style.display='none'">
+                                <img src="assets/school-logo.png" width="320" height="228" loading="lazy" decoding="async" alt="Mt. Hebron High School Logo" class="footer-logo" onerror="this.style.display='none'">
                             </div>
                             <div>
                                 <h5 class="text-uppercase fw-bold mb-1">Mt. Hebron High School</h5>
