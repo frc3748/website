@@ -83,6 +83,10 @@ No build step required — open any `.html` file directly in a browser, or serve
 npx serve .
 ```
 
+## Hosting
+
+The site is being moved from GitHub Pages to Cloudflare Workers static assets. `wrangler.jsonc` publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, the Technical Guide, `.github`, dotfiles) out of the published site. Until the domain is switched, `ragnarokrobotics.org` is still served by GitHub Pages.
+
 ## Versioning
 
 All pages carry a shared version string in the footer (currently `v1.3.0-dev`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
