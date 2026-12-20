@@ -91,7 +91,7 @@ The site is hosted on Cloudflare Workers static assets (Worker `ragnarok-website
 
 ## Versioning
 
-All pages carry a shared version string in the footer (currently `v1.3.2-dev`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
+All pages carry a shared version string in the footer (currently `v1.3.2`). The footer is rendered from `assets/layout.js`, so a version bump changes `SITE_VERSION` in that file.
 
 Pages link the shared assets without a version query string (`assets/styles.css`, `assets/layout.js`, `assets/gallery.js`). The Cloudflare Worker serves every file with `cache-control: public, max-age=0, must-revalidate` and an ETag, so browsers re-check on each visit and pick up a deploy straight away. No cache-busting number or manual cache purge is needed.
 
