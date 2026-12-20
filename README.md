@@ -85,7 +85,7 @@ npx serve .
 
 ## Hosting
 
-The site is being moved from GitHub Pages to Cloudflare Workers static assets. `wrangler.jsonc` publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, the Technical Guide, `.github`, dotfiles) out of the published site. Until the domain is switched, `ragnarokrobotics.org` is still served by GitHub Pages.
+The site is being moved from GitHub Pages to Cloudflare Workers static assets. `wrangler.jsonc` (Worker name `ragnarok-website`, which must match the Worker in the team's Cloudflare account) publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, the Technical Guide, `.github`, dotfiles) out of the published site. Until the domain is switched, `ragnarokrobotics.org` is still served by GitHub Pages.
 
 ## Versioning
 
