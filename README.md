@@ -87,7 +87,7 @@ Pages are linked by clean URLs (`/about`, not `/about.html`), and the nav and fo
 
 ## Hosting
 
-The site is being moved from GitHub Pages to Cloudflare Workers static assets. `wrangler.jsonc` (Worker name `ragnarok-website`, which must match the Worker in the team's Cloudflare account) publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, the Technical Guide, `.github`, dotfiles) out of the published site. Until the domain is switched, `ragnarokrobotics.org` is still served by GitHub Pages.
+The site is hosted on Cloudflare Workers static assets (Worker `ragnarok-website`, in the team's Cloudflare account), serving `ragnarokrobotics.org`. Cloudflare Workers Builds deploys every merge to `master`. `wrangler.jsonc` publishes the repository root, and `.assetsignore` keeps repo-only files (`CLAUDE.md`, `README.md`, the Technical Guide, `.github`, dotfiles) out of the published site. The Worker name in `wrangler.jsonc` must match the Worker in Cloudflare. GitHub Pages is no longer used, so there is no `CNAME` file.
 
 ## Versioning
 

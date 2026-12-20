@@ -7,7 +7,6 @@
 .assetsignore
 wrangler.jsonc
 node_modules
-CNAME
 CLAUDE.md
 README.md
 Ragnarok Robotics Website Technical Guide.*
